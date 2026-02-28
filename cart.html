@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shopping Cart</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <h2>Mini Market - Cart</h2>
+    <div>
+      <a href="index.html">Home</a>
+    </div>
+  </nav>
+</header>
+
+<div class="container">
+  <h1>Your Cart</h1>
+  <div id="cart-items"></div>
+  <h2>Total: $<span id="total">0</span></h2>
+  <button onclick="placeOrder()" class="btn">Place Order</button>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+  function renderCart() {
+    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const container = document.getElementById('cart-items');
+    let total = 0;
+    container.innerHTML = '';
+
+    cart.forEach(item => {
+      total += item.price * item.qty;
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <p><strong>${item.name}</strong> - $${item.price} × ${item.qty} = $${(item.price * item.qty).toFixed(2)}</p>
+      `;
+      container.appendChild(div);
+    });
+
+    document.getElementById('total').textContent = total.toFixed(2);
+  }
+
+  async function placeOrder() {
+    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+    if (cart.length === 0) return alert('Cart is empty');
+
+    const token = getToken();
+    if (!token) return alert('Please login first');
+
+    const products = cart.map(i => ({ product: i.id, quantity: i.qty }));
+    const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+    try {
+      const res = await fetch(`${API_URL}/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-auth-token': token
+        },
+        body: JSON.stringify({ products, total })
+      });
+
+      if (res.ok) {
+        localStorage.removeItem('cart');
+        alert('Order placed successfully!');
+        window.location.href = 'index.html';
+      } else {
+        alert('Error placing order');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  renderCart();
+</script>
+
+</body>
+</html>
